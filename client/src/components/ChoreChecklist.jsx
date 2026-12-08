@@ -27,12 +27,13 @@ export default function ChoreChecklist({ date }) {
     const updated = { ...chore, completed: !chore.completed };
     
     // If completing a recurring chore, schedule the next occurrence
-    if (!updated.completed && chore.recurrence !== 'none') {
+    if (updated.completed && chore.recurrence !== 'none') {
       const nextDate = getNextDueDate(date, chore.recurrence);
       if (nextDate) {
         updated.nextDueDate = nextDate;
+        updated.completed = false; // next occurrence starts unchecked
       }
-    } else if (chore.recurrence === 'none' && !updated.completed) {
+    } else if (chore.recurrence === 'none' && updated.completed) {
       // One-time chores disappear when completed
       await deleteChore(chore.id);
       loadChores();

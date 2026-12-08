@@ -49,14 +49,15 @@ export default function Prescriptions({ date }) {
         : [...(rx.completedDates || []), date]
     };
     
-    // Calculate next due date for scheduling purposes
+    // Calculate next due date for scheduling purposes (advances when a dose is completed)
     let nextDate = updatedRx.nextDate;
-    if (!updatedRx.completedToday && updatedRx.frequency !== 'Custom') {
+    if (updatedRx.completedToday && updatedRx.frequency !== 'Custom') {
       const d = new Date(updatedRx.nextDate + 'T12:00:00');
       if (updatedRx.frequency === 'Daily') d.setDate(d.getDate() + 1);
       else if (updatedRx.frequency === 'Weekly') d.setDate(d.getDate() + 7);
       else if (updatedRx.frequency === 'Monthly') d.setMonth(d.getMonth() + 1);
-      nextDate = d.toISOString().split('T')[0];
+      // Format as local YYYY-MM-DD (toISOString would use UTC and shift the date for western timezones)
+      nextDate = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
     }
     
     updatedRx.nextDate = nextDate;

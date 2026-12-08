@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Calendar, PanelLeftClose, PanelLeftOpen, X, Home, Car, Shirt, ListTodo, Pill, LayoutGrid, Waves, CheckSquare, BarChart2, Brain } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Calendar, PanelLeftClose, PanelLeftOpen, X, Car, Shirt, Pill, LayoutGrid, Waves, CheckSquare, BarChart2, Brain } from 'lucide-react';
 
 const COMMON_TIMEZONES = [
   'UTC',

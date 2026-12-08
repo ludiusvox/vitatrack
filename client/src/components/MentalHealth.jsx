@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getMentalHealthByDate, saveMentalHealthCheck, getWeeklyMentalHealth } from '../db';
-import { Brain, Sunrise, Sun, Moon, AlertCircle, Info } from 'lucide-react';
+import { Brain, Sunrise, Sun, Moon, Info } from 'lucide-react';
 
 const WellnessDial = ({ value, label, colorType = 'mood', size = 120 }) => {
   const radius = size * 0.4;

@@ -2,8 +2,6 @@ import { useState, useEffect } from 'react';
 import { getBedroomTasksByDate, saveBedroomTask, deleteBedroomTask } from '../db';
 import { Plus, Trash2, CheckCircle, Circle, Clock } from 'lucide-react';
 
-const TIME_SLOTS = ['9:00 AM', '12:00 PM', '3:00 PM', '6:00 PM', '9:00 PM'];
-
 export default function BedroomTracker({ date }) {
   const [slots, setSlots] = useState([]);
   const [newItemTexts, setNewItemTexts] = useState({}); // Map timeSlot -> text

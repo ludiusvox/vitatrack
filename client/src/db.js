@@ -229,7 +229,9 @@ const getWeekStart = () => {
   const d = new Date();
   const day = d.getDay();
   const diff = d.getDate() - day + (day === 0 ? -6 : 1); 
-  return new Date(d.setDate(diff)).toISOString().split('T')[0];
+  d.setDate(diff);
+  // Format as local YYYY-MM-DD (toISOString would use UTC and shift the date for western timezones)
+  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 };
 
 export const getAutoHabits = async () => {

@@ -15,7 +15,7 @@ export default function App() {
     let tz = localStorage.getItem('vitatrack-timezone') || 'America/New_York';
     try {
       new Intl.DateTimeFormat('en-US', { timeZone: tz }).format(new Date());
-    } catch (e) {
+    } catch {
       console.error("Invalid timezone, falling back to America/New_York");
       tz = 'America/New_York';
     }

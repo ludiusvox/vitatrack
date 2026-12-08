@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Medications from './Medications';
 import Prescriptions from './Prescriptions';
 import { Pill, Activity } from 'lucide-react';

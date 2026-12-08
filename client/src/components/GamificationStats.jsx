@@ -17,7 +17,7 @@ export default function GamificationStats() {
         if (!isMounted) return;
 
         let tz = localStorage.getItem('vitatrack-timezone') || 'America/New_York';
-        try { new Intl.DateTimeFormat('en-US', { timeZone: tz }).format(new Date()); } catch(e) { tz = 'America/New_York'; }
+        try { new Intl.DateTimeFormat('en-US', { timeZone: tz }).format(new Date()); } catch { tz = 'America/New_York'; }
 
         const fmtDate = (dateObj) => 
           new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(dateObj);

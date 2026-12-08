@@ -1,6 +1,6 @@
 {
   "name": "vitatrack",
-  "version": "0.0.16",
+  "version": "0.0.17",
   "description": "Daily habit, vitamin, and prescription tracker",
   "main": "server/index.js",
   "scripts": {
@@ -30,10 +30,14 @@
     "sqlite3": "^6.0.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@tailwindcss/postcss": "^4.2.4",
     "@vitejs/plugin-react": "^5.2.0",
     "autoprefixer": "^10.5.0",
     "concurrently": "^8.2.2",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
     "nodemon": "^3.0.1",
     "postcss": "^8.5.10",
     "postcss-cli": "^11.0.1",

@@ -1,6 +1,5 @@
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
-const { fileURLToPath } = require('url');
 
 // Handle __dirname in ES Modules or CommonJS safely
 const dbPath = path.join(process.cwd(), 'health_tracker.db');

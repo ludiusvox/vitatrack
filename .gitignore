@@ -1,2 +1,25 @@
-.aider*
+# Dependencies
 node_modules
+
+# IDE
+.idea/
+*.iml
+
+# Build output & release artifacts (APKs are distributed via GitHub Releases)
+client/dist/
+*.apk
+*.idsig
+
+# Runtime data (local SQLite databases, uploads)
+*.db
+*.db-shm
+*.db-wal
+uploads/
+
+# Secrets & machine-local config (never commit)
+android/keystore.properties
+
+# Tool artifacts
+.aider*
+.artifacts/
+android.*/

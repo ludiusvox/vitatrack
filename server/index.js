@@ -20,8 +20,8 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
-// Helper to get current date string YYYY-MM-DD
-const getDateStr = () => new Date().toISOString().split('T')[0];
+// Helper to get current date string YYYY-MM-DD (local time; toISOString would use UTC)
+const getDateStr = () => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 // --- Hygiene Tasks ---
 app.get('/api/hygiene', (req, res) => {
