@@ -12,11 +12,19 @@ A lightweight, fully local health tracking application designed for Android depl
 - 📱 **Android Ready**: Built with React & Vite, optimized for packaging via Capacitor into a native Android app.
 - 💾 **Local Persistence**: All data persists locally in the device's storage. No server required.
 
+## Today alert
+
+The bell in the header opens the in-app today list: grouped by Bedroom time slot, Hygiene, Chores, Auto, Medications, and Prescriptions, with progress bars and remaining-time text for recurring hygiene tasks. On Android, enabling the alert also posts one ongoing notification per subgroup in the shade.
+
+- Notifications refresh when you add, complete, or delete a task, when the app returns to the foreground, and every five minutes so countdowns stay current.
+- Completed tasks disappear from the list and from the shade notifications.
+- If the app is force-stopped, the last snapshot remains until Android clears it or you reopen the app; reopening resyncs immediately.
+
 ## Tech Stack
-- **Frontend**: React 18, Vite, Tailwind CSS
+- **Frontend**: React 19, Vite, Tailwind CSS
 - **Icons**: Lucide React
 - **Mobile Packaging**: Capacitor (for Android WebView)
-- **Storage**: LocalStorage with Base64 image serialization
+- **Storage**: IndexedDB via idb-keyval, with Base64 image serialization
 
 ## Getting Started
 See [installation.md](./installation.md) for detailed setup and deployment instructions.
