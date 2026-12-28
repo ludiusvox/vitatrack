@@ -8,6 +8,7 @@ import LaundryCountdown from './components/LaundryCountdown';
 import ChoreChecklist from './components/ChoreChecklist';
 import MedicationManager from './components/MedicationManager';
 import MentalHealth from './components/MentalHealth';
+import TodayAlert from './components/TodayAlert';
 import { Moon, Sun, PanelLeftOpen, PanelLeftClose } from 'lucide-react';
 
 export default function App() {
@@ -119,6 +120,7 @@ export default function App() {
 
           {/* Right-aligned Tabs & Dark Mode Toggle */}
           <div className="flex items-center gap-3">
+            <div id="today-alert-slot" className="flex items-center gap-2" />
             <button
               onClick={() => setIsDarkMode(!isDarkMode)}
               className="p-3 bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all text-gray-600 dark:text-gray-300"
@@ -130,6 +132,8 @@ export default function App() {
 
         {renderContent()}
       </main>
+
+      <TodayAlert />
     </div>
   );
 }

@@ -1,6 +1,21 @@
 import { get, set } from 'idb-keyval';
+import { BEDROOM_SLOTS, normalizeBedroomSlot } from './bedroomSlots';
 
 const DB_KEY = 'health_tracker_v2';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const timestampOfLog = (log) => {
+  if (log.completedAt) {
+    const ts = new Date(log.completedAt).getTime();
+    if (!Number.isNaN(ts)) return ts;
+  }
+  return new Date(`${log.date}T12:00:00`).getTime();
+};
+
+const startOfDayMs = (dateStr) => {
+  const [year, month, day] = String(dateStr).split('-').map(Number);
+  return new Date(year, (month || 1) - 1, day || 1, 0, 0, 0, 0).getTime();
+};
 
 // Helper to safely initialize and return DB state
 export const getDB = async () => {
@@ -27,6 +42,9 @@ export const getDB = async () => {
 export const saveDB = async (data) => {
   try {
     await set(DB_KEY, data);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('vitatrack:data-changed'));
+    }
   } catch (e) {
     console.error('Failed to save IndexedDB:', e);
     throw e; // Propagate error so components can handle it if needed
@@ -58,25 +76,100 @@ export const saveLog = async (date, type, itemId, completed) => {
 // Hygiene Tasks
 export const getHygieneByDate = async (date) => {
   const db = await getDB();
-  const logs = (db.logs || []).filter(l => l.date === date && l.type === 'hygiene');
-  return (db.hygiene || []).map(h => ({
-    ...h,
-    completed: logs.find(l => String(l.itemId) === String(h.task_name))?.completed || false
-  }));
+  const logs = db.logs || [];
+  const todayLogs = new Map(
+    logs
+      .filter(l => l.type === 'hygiene' && l.date === date)
+      .map(l => [String(l.itemId), l])
+  );
+
+  // Most recent completion on or before the selected date. Newer entries keep
+  // a completedAt timestamp; older ones fall back to midday of their date.
+  const lastCompletion = new Map();
+  for (const log of logs) {
+    if (log.type !== 'hygiene' || !log.completed || log.date > date) continue;
+    const key = String(log.itemId);
+    const ts = timestampOfLog(log);
+    const prev = lastCompletion.get(key);
+    if (!prev || ts > prev.ts) lastCompletion.set(key, { ts, date: log.date });
+  }
+
+  return (db.hygiene || []).map(h => {
+    const repeatPeriod = Math.max(1, Number(h.repeatPeriod) || 1);
+    const last = lastCompletion.get(String(h.task_name));
+    const lastCompletedAt = last?.ts ?? null;
+    const nextDueAt = lastCompletedAt == null
+      ? startOfDayMs(date)
+      : lastCompletedAt + repeatPeriod * DAY_MS;
+
+    return {
+      ...h,
+      repeatPeriod,
+      completed: todayLogs.get(String(h.task_name))?.completed || false,
+      lastCompletedAt,
+      lastCompletedDate: last?.date || null,
+      nextDueAt,
+    };
+  });
 };
 
 export const saveHygieneTask = async (task) => {
   try {
     const db = await getDB();
     if (!Array.isArray(db.hygiene)) db.hygiene = [];
+    if (!Array.isArray(db.logs)) db.logs = [];
+
     const idx = db.hygiene.findIndex(t => t.task_name === task.task_name);
-    if (idx < 0) {
-      db.hygiene.push({ task_name: task.task_name });
-      await saveDB(db);
+    const repeatPeriod = task.repeatPeriod === undefined
+      ? undefined
+      : Math.max(1, Number(task.repeatPeriod) || 1);
+
+    if (idx >= 0) {
+      if (repeatPeriod !== undefined) db.hygiene[idx].repeatPeriod = repeatPeriod;
+    } else {
+      db.hygiene.push({
+        task_name: task.task_name,
+        repeatPeriod: repeatPeriod ?? 1,
+      });
     }
-    await saveLog(task.date, 'hygiene', task.task_name, task.completed);
+
+    if (task.completed !== undefined) {
+      const logIdx = db.logs.findIndex(
+        l => l.date === task.date && l.type === 'hygiene' && String(l.itemId) === String(task.task_name)
+      );
+      const completedAt = task.completed ? (task.completedAt || new Date().toISOString()) : null;
+
+      if (logIdx >= 0) {
+        db.logs[logIdx].completed = task.completed;
+        if (completedAt) db.logs[logIdx].completedAt = completedAt;
+      } else {
+        db.logs.push({
+          date: task.date,
+          type: 'hygiene',
+          itemId: String(task.task_name),
+          completed: task.completed,
+          ...(completedAt ? { completedAt } : {}),
+        });
+      }
+    }
+
+    await saveDB(db);
   } catch (e) {
     console.error('Failed to save hygiene task:', e);
+  }
+};
+
+export const updateHygieneRepeat = async (taskName, repeatPeriod) => {
+  try {
+    const days = Math.max(1, Number(repeatPeriod) || 1);
+    const db = await getDB();
+    if (!Array.isArray(db.hygiene)) db.hygiene = [];
+    const idx = db.hygiene.findIndex(t => t.task_name === taskName);
+    if (idx < 0) return;
+    db.hygiene[idx].repeatPeriod = days;
+    await saveDB(db);
+  } catch (e) {
+    console.error('Failed to update hygiene repeat period:', e);
   }
 };
 
@@ -137,6 +230,16 @@ export const getPrescriptionsByDate = async () => {
   return db.prescriptions || [];
 };
 
+export const getPrescriptionsForDate = async (date) => {
+  const db = await getDB();
+  return (db.prescriptions || [])
+    .map(rx => ({
+      ...rx,
+      completedToday: Array.isArray(rx.completedDates) && rx.completedDates.includes(date)
+    }))
+    .filter(rx => !rx.completedToday && rx.nextDate && rx.nextDate <= date);
+};
+
 export const savePrescription = async (rx) => {
   try {
     const db = await getDB();
@@ -168,15 +271,25 @@ export const deletePrescription = async (id) => {
 };
 
 // Bedroom Tasks (Recurring Daily Habits)
-const TIME_SLOTS = ['9:00 AM', '12:00 PM', '3:00 PM', '6:00 PM', '9:00 PM'];
-
 export const getBedroomTasksByDate = async (date) => {
   const db = await getDB();
+  if (!Array.isArray(db.bedroom)) db.bedroom = [];
+
+  // One-time migration from the old "12:00 PM" bucket label to "12:00 AM".
+  let migrated = false;
+  db.bedroom = db.bedroom.map(task => {
+    const timeSlot = normalizeBedroomSlot(task.timeSlot);
+    if (timeSlot === task.timeSlot) return task;
+    migrated = true;
+    return { ...task, timeSlot };
+  });
+  if (migrated) await saveDB(db);
+
   const logs = (db.logs || []).filter(l => l.date === date && l.type === 'bedroom');
 
-  return TIME_SLOTS.map(slot => ({
+  return BEDROOM_SLOTS.map(slot => ({
     timeSlot: slot,
-    items: (db.bedroom || [])
+    items: db.bedroom
       .filter(t => t.timeSlot === slot)
       .map(t => ({
         id: String(t.id),
@@ -224,38 +337,39 @@ export const deleteBedroomTask = async (id) => {
   }
 };
 
-// Auto Habits (Weekly with 3-day expiration)
-const getWeekStart = () => {
-  const d = new Date();
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1); 
-  d.setDate(diff);
-  // Format as local YYYY-MM-DD (toISOString would use UTC and shift the date for western timezones)
-  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-};
-
+// Auto Habits (with a 3-day completion cooldown)
 export const getAutoHabits = async () => {
   try {
     const db = await getDB();
-    const currentWeekStart = getWeekStart();
-    let habits = Array.isArray(db.autoHabits) ? db.autoHabits : [];
-    
-    // Reset weekly progress if week changed
-    const lastReset = db.laundryData?.lastReset;
-    if (lastReset !== currentWeekStart) {
-      habits = habits.map(h => ({ ...h, completed: false }));
-      await saveDB({ 
-        ...db, 
-        autoHabits: habits, 
-        laundryData: { ...db.laundryData, lastReset: currentWeekStart } 
-      });
-    }
-    
-    // Filter out expired habits (default 3 days from creation)
     const now = Date.now();
-    const activeHabits = habits.filter(h => !h.expiresAt || h.expiresAt > now);
-    
-    return activeHabits;
+    let dirty = false;
+
+    const habits = (Array.isArray(db.autoHabits) ? db.autoHabits : [])
+      .map(habit => {
+        // Habits completed before the cooldown existed get a fresh 3-day
+        // cooldown so they don't vanish from the Auto tab on upgrade.
+        const storedCooldown = habit.cooldownUntil ? Number(habit.cooldownUntil) : null;
+        const cooldownUntil = habit.completed && storedCooldown == null
+          ? now + 3 * DAY_MS
+          : storedCooldown;
+        const onCooldown = cooldownUntil != null && cooldownUntil > now;
+
+        // A finished cooldown puts the habit back in rotation.
+        if (habit.completed && cooldownUntil != null && cooldownUntil <= now) {
+          dirty = true;
+          return { ...habit, completed: false, cooldownUntil: null, onCooldown: false };
+        }
+
+        return { ...habit, onCooldown, cooldownUntil };
+      })
+      .filter(Boolean);
+
+    if (dirty) {
+      db.autoHabits = habits;
+      await saveDB(db);
+    }
+
+    return habits;
   } catch (e) {
     console.error('Failed to get auto habits:', e);
     return [];
@@ -266,18 +380,38 @@ export const saveAutoHabit = async (habit) => {
   try {
     const db = await getDB();
     if (!Array.isArray(db.autoHabits)) db.autoHabits = [];
-    
-    // Set expiration to 3 days from now if not set
-    if (!habit.expiresAt) {
-      habit.expiresAt = Date.now() + (3 * 24 * 60 * 60 * 1000);
+
+    const now = Date.now();
+    const idx = db.autoHabits.findIndex(h => String(h.id) === String(habit.id));
+
+    if (idx >= 0) {
+      const previous = db.autoHabits[idx];
+      const updated = { ...previous, ...habit };
+
+      // Completing an available habit starts a 3-day cooldown by default.
+      if (updated.completed === true && previous.completed !== true) {
+        const cooldownDays = Math.max(1, Number(updated.cooldownDays ?? 3));
+        updated.cooldownUntil = now + cooldownDays * DAY_MS;
+      }
+      if (updated.completed === false) {
+        updated.cooldownUntil = null;
+        updated.onCooldown = false;
+      }
+
+      db.autoHabits[idx] = updated;
+    } else {
+      const id = habit.id ? String(habit.id) : String(Date.now());
+      const cooldownDays = Math.max(1, Number(habit.cooldownDays ?? 3));
+      db.autoHabits.push({
+        id,
+        name: habit.name,
+        completed: habit.completed === true,
+        cooldownDays,
+        cooldownUntil: habit.completed === true ? now + cooldownDays * DAY_MS : null,
+        onCooldown: habit.completed === true,
+      });
     }
 
-    const idx = db.autoHabits.findIndex(h => String(h.id) === String(habit.id));
-    if (idx >= 0) {
-      db.autoHabits[idx] = { ...db.autoHabits[idx], ...habit };
-    } else {
-      db.autoHabits.push({ id: String(Date.now()), name: habit.name, completed: false, expiresAt: habit.expiresAt });
-    }
     await saveDB(db);
   } catch (e) {
     console.error('Failed to save auto habit:', e);
@@ -459,4 +593,18 @@ export const getWeeklyMentalHealth = async (endDate) => {
     const entry = (db.mentalHealth || []).find(m => m.date === date);
     return entry || { date, checks: {} };
   });
+};
+
+// Combined snapshot used by the Android today-alert and its in-app panel.
+export const getTodayAlertData = async (date) => {
+  const [hygiene, bedroom, chores, auto, meds, prescriptions] = await Promise.all([
+    getHygieneByDate(date),
+    getBedroomTasksByDate(date),
+    getChoresByDate(date),
+    getAutoHabits(),
+    getMedsByDate(date),
+    getPrescriptionsForDate(date),
+  ]);
+
+  return { hygiene, bedroom, chores, auto, meds, prescriptions };
 };
