@@ -25,9 +25,10 @@ export default function TodayAlert() {
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
 
-  const refresh = useCallback(async (syncNotifications = true) => {
+  const refresh = useCallback(async (syncNotifications = true, enabledOverride = null) => {
     const currentDate = getTodayStr();
     setDate(currentDate);
+    const isEnabled = enabledOverride ?? enabledRef.current;
 
     try {
       const data = await getTodayAlertData(currentDate);
@@ -36,7 +37,7 @@ export default function TodayAlert() {
       setSummary(built.summary);
       setLastUpdated(new Date());
 
-      if (!enabledRef.current) return { ok: true, skipped: true };
+      if (!isEnabled) return { ok: true, skipped: true };
 
       if (!syncNotifications) {
         setStatus('ready');
@@ -128,8 +129,9 @@ export default function TodayAlert() {
     const permission = await requestNotificationPermission();
     if (permission.granted) {
       setEnabled(true);
+      enabledRef.current = true;
       localStorage.setItem('vitatrack-alerts-enabled', 'true');
-      await refresh();
+      await refresh(true, true);
     } else {
       setStatus('permission');
       setError(
@@ -143,6 +145,7 @@ export default function TodayAlert() {
   const toggleEnabled = async () => {
     if (enabledRef.current) {
       setEnabled(false);
+      enabledRef.current = false;
       localStorage.setItem('vitatrack-alerts-enabled', 'false');
       await clearAlerts();
       setStatus('idle');
@@ -153,8 +156,9 @@ export default function TodayAlert() {
     const permission = await requestNotificationPermission();
     if (permission.granted) {
       setEnabled(true);
+      enabledRef.current = true;
       localStorage.setItem('vitatrack-alerts-enabled', 'true');
-      await refresh();
+      await refresh(true, true);
     } else {
       setEnabled(false);
       setStatus('permission');

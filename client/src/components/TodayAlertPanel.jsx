@@ -153,13 +153,25 @@ export default function TodayAlertPanel({
             {lastUpdated ? `Updated ${formatTime(lastUpdated)}` : 'Loading…'}
             {!enabled && ' · notifications off'}
           </span>
-          <button
-            type="button"
-            onClick={onRefresh}
-            className="font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
-          >
-            Refresh
-          </button>
+          <div className="flex items-center gap-3">
+            {enabled && (
+              <button
+                type="button"
+                onClick={onToggleEnabled}
+                className="font-semibold text-amber-700 transition-colors hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-300"
+                title="Clear the shade notifications and turn alerts off"
+              >
+                Disable alerts
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onRefresh}
+              className="font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400"
+            >
+              Refresh
+            </button>
+          </div>
         </div>
       </div>
     </div>
