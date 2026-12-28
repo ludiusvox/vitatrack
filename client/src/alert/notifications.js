@@ -45,7 +45,7 @@ export const requestNotificationPermission = async () => {
   }
 
   try {
-    const result = await LocalNotifications.requestPermission();
+    const result = await LocalNotifications.requestPermissions();
     return { granted: result?.display === 'granted', status: result?.display || 'unknown' };
   } catch (error) {
     return { granted: false, status: 'error', error: error?.message || String(error) };

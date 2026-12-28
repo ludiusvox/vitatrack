@@ -6,12 +6,13 @@
 - **Today alert**: a persistent Android notification for every task subgroup (five Bedroom time slots plus Hygiene, Chores, Auto, Medications, and Prescriptions). It updates in the shade when tasks are completed and cancels notifications for groups that are cleared. Each recurring item includes its remaining time in the notification text.
 - **Hygiene repeat periods**: every hygiene task now has a repeat-days field (1 = daily, 2 = every other day, 7 = weekly, 14 = every two weeks, etc.). The checklist shows a progress bar and countdown to the next due time, and completing a task timestamps it so the next due date is accurate.
 - **Auto habit cooldown**: completing an auto habit starts a 3-day cooldown. The habit moves to a cooldown section with a countdown, disappears from the Today alert, and returns automatically when the cooldown expires (this covers Car clean).
-- **Bedroom slot normalization**: the five Bedroom groups are now 9:00 AM, 12:00 AM, 3:00 PM, 6:00 PM, and 9:00 PM. Existing tasks in the old 12:00 PM bucket are migrated to 12:00 AM.
+- **Bedroom slot normalization**: the five Bedroom groups are now 9:00 AM, 12:00 PM, 3:00 PM, 6:00 PM, and 9:00 PM. Existing tasks in the old 12:00 AM bucket are migrated to 12:00 PM.
 
 ### Fixed
 - **Hygiene saves**: completion logs and task definitions are written in one update, so toggling a task no longer gets overwritten by a stale save and the Today alert stops showing completed items.
 - **Hygiene repeat edits**: blurring a task's repeat field now commits the value currently in the field instead of the value from when the row rendered, so quick edits don't revert to the old period.
 - **Today alert data**: recurring hygiene items, auto habits on cooldown, and completed tasks are excluded from the alert; the in-app panel and the notification stay in sync.
+- **Today alert permission**: the Android permission prompt now calls Capacitor 8's `requestPermissions()` (the previous singular `requestPermission()` doesn't exist), so enabling the alert actually shows the system permission dialog instead of failing silently.
 
 ### Tests
 - `npm run build` and `npm run lint` pass.

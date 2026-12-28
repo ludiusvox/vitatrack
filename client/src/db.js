@@ -275,7 +275,7 @@ export const getBedroomTasksByDate = async (date) => {
   const db = await getDB();
   if (!Array.isArray(db.bedroom)) db.bedroom = [];
 
-  // One-time migration from the old "12:00 PM" bucket label to "12:00 AM".
+  // One-time migration from the old "12:00 AM" bucket label to "12:00 PM".
   let migrated = false;
   db.bedroom = db.bedroom.map(task => {
     const timeSlot = normalizeBedroomSlot(task.timeSlot);
