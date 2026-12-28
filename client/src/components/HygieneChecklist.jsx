@@ -146,7 +146,7 @@ export default function HygieneChecklist({ date }) {
                       max={365}
                       value={draft}
                       onChange={(e) => setRepeatDrafts(prev => ({ ...prev, [task.task_name]: e.target.value }))}
-                      onBlur={() => commitRepeat(task, draft)}
+                      onBlur={(e) => commitRepeat(task, e.target.value)}
                       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                       className="w-14 rounded border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 px-1 py-0.5 text-right text-xs text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
                       aria-label={`Repeat period in days for ${task.task_name}`}

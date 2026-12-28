@@ -10,6 +10,7 @@
 
 ### Fixed
 - **Hygiene saves**: completion logs and task definitions are written in one update, so toggling a task no longer gets overwritten by a stale save and the Today alert stops showing completed items.
+- **Hygiene repeat edits**: blurring a task's repeat field now commits the value currently in the field instead of the value from when the row rendered, so quick edits don't revert to the old period.
 - **Today alert data**: recurring hygiene items, auto habits on cooldown, and completed tasks are excluded from the alert; the in-app panel and the notification stay in sync.
 
 ### Tests
